@@ -1,0 +1,10 @@
+{
+  "contract": "0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38",
+  "deploy_tx": "0x922b797f1bf744881bb79218546ca72df08abe5fa5fbea2ae5b323b8140efa5e",
+  "create_tx": "0xca453a8bbf6aabec6267ebf04cf74e561c669075fb12635f09dbc30260f964a7",
+  "claim_tx": "0x5234229fe971e05d5897285aa39b68e17709240a945083c8f0b8daac8d4d71e1",
+  "adjudicate_tx": "0x36eae76cd903ac43fb405fd4635bb3beac93f5bf931cd8e20828ca2cca47040a",
+  "beneficiary": "0xb40b017b6eAAf8EE2564b53E6b1d636082608AC7",
+  "evidence_url": "https://github.com/bridgehell/genlayer-claim-escrow",
+  "at": "2026-12-14T17:54:10.881Z"
+}

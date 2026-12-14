@@ -4,7 +4,8 @@
 // The key file is read locally and never printed. Testnet GEN only.
 const fs = require('fs');
 const path = require('path');
-const { createClient, createAccount, TransactionStatus } = require('genlayer-js');
+const { createClient, createAccount } = require('genlayer-js');
+const { TransactionStatus } = require('genlayer-js/types');
 const { studionet } = require('genlayer-js/chains');
 
 const EVIDENCE_URL = process.env.EVIDENCE_URL || 'https://github.com/bridgehell/genlayer-claim-escrow';
@@ -30,12 +31,17 @@ async function wait(client, hash, label) {
   console.log('sponsor:', sponsor.address);
   console.log('balance GEN:', Number(await client.getBalance({ address: sponsor.address })) / 1e18);
 
-  const code = fs.readFileSync(
-    path.join(__dirname, '..', 'contracts', 'evidence_claim_escrow.py'), 'utf8');
-  const deployFees = await client.estimateTransactionFees();
-  const deployHash = await client.deployContract({ account: sponsor, code, args: [], fees: deployFees });
-  const deployReceipt = await wait(client, deployHash, 'deploy');
-  const address = deployReceipt.data?.contract_address || deployReceipt.contractAddress || deployReceipt.to;
+  let address = process.env.CONTRACT_ADDRESS;
+  let deployHash = process.env.DEPLOY_TX;
+  if (!address) {
+    const code = fs.readFileSync(
+      path.join(__dirname, '..', 'contracts', 'evidence_claim_escrow.py'), 'utf8');
+    const deployFees = await client.estimateTransactionFees();
+    deployHash = await client.deployContract({ account: sponsor, code, args: [], fees: deployFees });
+    console.log('deploy tx submitted:', deployHash);
+    const deployReceipt = await wait(client, deployHash, 'deploy');
+    address = deployReceipt.data?.contract_address || deployReceipt.contractAddress || deployReceipt.to;
+  }
   console.log('contract:', address);
   if (!address) throw new Error('no contract address in receipt');
 
@@ -56,7 +62,7 @@ async function wait(client, hash, label) {
   const deadline = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
   let fees = await client.estimateTransactionFeesForWrite({
     account: sponsor, address, functionName: 'create_escrow',
-    args: [beneficiary.address, CRITERIA, deadline],
+    args: [beneficiary.address, CRITERIA, deadline], value: 10n ** 16n,
   });
   const createHash = await client.writeContract({
     account: sponsor, address, functionName: 'create_escrow',

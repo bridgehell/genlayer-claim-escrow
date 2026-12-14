@@ -84,9 +84,17 @@ which is fixed per transaction and identical on every validator.
 
 ## Deployment (Studionet)
 
-- Contract: `__CONTRACT_ADDRESS__`
-- Deploy tx: `__DEPLOY_TX__`
-- Demo escrow: `__DEMO_RESULT__`
+- Contract: `0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38`
+- Deploy tx: `0x922b797f1bf744881bb79218546ca72df08abe5fa5fbea2ae5b323b8140efa5e`
+- Demo escrow: 0.01 GEN locked (create tx
+  `0xca453a8bbf6aabec6267ebf04cf74e561c669075fb12635f09dbc30260f964a7`),
+  evidence = this repository (claim tx
+  `0x5234229fe971e05d5897285aa39b68e17709240a945083c8f0b8daac8d4d71e1`),
+  adjudicated by validator consensus (tx
+  `0x36eae76cd903ac43fb405fd4635bb3beac93f5bf931cd8e20828ca2cca47040a`):
+  verdict APPROVE, criteria_met, evidence_relevant, confidence HIGH —
+  escrow status PAID, 0.01 GEN released to the beneficiary.
+  Full record in `deployment.json`.
 
 Deploy with genlayer-js (see `scripts/deploy_and_demo.js`, which reads the
 deployer key from a local file path given by `AGENT_KEY_FILE`):
