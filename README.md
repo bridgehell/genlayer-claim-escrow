@@ -1,5 +1,10 @@
 # EvidenceClaimEscrow — GenLayer Intelligent Contract
 
+**Live demo:** https://bridgehell.github.io/genlayer-claim-escrow/ — flow,
+demo escrow status (PAID), transactions, and a read-only live state reader
+(no wallet needed). Accepted in the GenLayer Portal Intelligent Contracts
+category (100 points).
+
 A milestone escrow for GenLayer: a sponsor locks GEN against written
 acceptance criteria for a fixed beneficiary; the beneficiary submits a
 public evidence URL; GenLayer validators independently fetch the evidence

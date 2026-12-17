@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvidenceClaimEscrow — milestone escrow settled by GenLayer validator consensus</title>
+<meta name="description" content="A GenLayer Intelligent Contract escrow: sponsor locks GEN, beneficiary submits evidence, validators grade it by consensus, a deterministic rule pays out or refunds.">
+<style>
+  :root{--bg:#0b0e14;--card:#131824;--line:#232b3d;--text:#e8ecf4;--muted:#9aa7bd;--accent:#f5a623;--green:#2ecc71;--purple:#8b7cf6}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+  main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:2rem;margin:.2em 0} h2{margin-top:2em;font-size:1.25rem}
+  .sub{color:var(--muted);font-size:1.05rem}
+  .badge{display:inline-block;padding:2px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.82rem;margin-right:6px}
+  .badge b{color:var(--green)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{margin:.1em 0 .4em;font-size:1rem} .card p{margin:0;color:var(--muted);font-size:.95rem}
+  .step{font-size:1.6rem}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem}
+  pre{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto}
+  a{color:var(--purple)} .mono{word-break:break-all}
+  table{width:100%;border-collapse:collapse;font-size:.93rem} td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  .paid{color:var(--green);font-weight:700}
+  button{background:var(--accent);border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+  #live-status{color:var(--muted);font-size:.9rem;margin-left:10px}
+  footer{color:var(--muted);font-size:.88rem;margin-top:3em;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">GenLayer Intelligent Contract</span>
+  <span class="badge">Studionet demo</span>
+  <span class="badge">Portal: <b>ACCEPTED · 100 pts</b></span>
+  <h1>EvidenceClaimEscrow</h1>
+  <p class="sub">Milestone escrow settled by validator consensus. A sponsor locks GEN
+  against written acceptance criteria for a fixed beneficiary; the beneficiary submits a
+  public evidence URL; GenLayer validators independently fetch the evidence and grade it;
+  a <strong>deterministic payout rule</strong> — not the model — releases the funds or makes
+  the escrow refundable.</p>
+
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><div class="step">🔒</div><h3>1 · Sponsor locks GEN</h3>
+      <p><code>create_escrow(beneficiary, criteria, deadline)</code> — amount, beneficiary and
+      written criteria are fixed at creation. Nobody can redirect the payout later.</p></div>
+    <div class="card"><div class="step">🧾</div><h3>2 · Beneficiary submits evidence</h3>
+      <p><code>submit_claim(escrow_id, evidence_url, note)</code> — beneficiary only, once,
+      before the deadline. A claim fingerprint blocks replay.</p></div>
+    <div class="card"><div class="step">⚖️</div><h3>3 · Validators grade by consensus</h3>
+      <p>Each validator fetches the evidence page and grades it into a structured verdict
+      (enums/booleans only), compared under <code>strict_eq</code>. Unrecognised model
+      output degrades to INSUFFICIENT_EVIDENCE — never an approval.</p></div>
+    <div class="card"><div class="step">💸</div><h3>4 · Deterministic payout or refund</h3>
+      <p>Funds move only on APPROVE + criteria_met + evidence_relevant + MEDIUM/HIGH
+      confidence. Otherwise the escrow is REJECTED and the sponsor can refund.</p></div>
+  </div>
+
+  <h2>Live demo on Studionet</h2>
+  <p>Contract <code class="mono">0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38</code> ·
+     <a href="https://explorer-studio.genlayer.com/address/0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38">explorer</a> ·
+     <a href="https://github.com/bridgehell/genlayer-claim-escrow">source code</a></p>
+  <table>
+    <tr><th>Escrow</th><td>#1 — 0.01 test GEN</td></tr>
+    <tr><th>Criteria</th><td>The evidence page is the GitHub repository of EvidenceClaimEscrow,
+      and its README explains the escrow state machine and how validator consensus grades evidence.</td></tr>
+    <tr><th>Evidence</th><td><a href="https://github.com/bridgehell/genlayer-claim-escrow">github.com/bridgehell/genlayer-claim-escrow</a></td></tr>
+    <tr><th>Validator verdict</th><td>APPROVE · criteria_met ✓ · evidence_relevant ✓ · confidence HIGH · CRITERIA_MET</td></tr>
+    <tr><th>Status</th><td class="paid" id="escrow-status">PAID</td></tr>
+    <tr><th>Stats</th><td id="escrow-stats">1 escrow · total_locked 0 wei</td></tr>
+  </table>
+  <p style="margin-top:16px"><button id="refresh">Read live contract state</button>
+     <span id="live-status">Snapshot above verified on-chain; button re-reads Studionet (read-only, no wallet).</span></p>
+  <pre id="live-out" hidden></pre>
+
+  <h2>Transactions</h2>
+  <table>
+    <tr><th>Deploy</th><td class="mono">0x922b797f1bf744881bb79218546ca72df08abe5fa5fbea2ae5b323b8140efa5e</td></tr>
+    <tr><th>Create escrow</th><td class="mono">0xca453a8bbf6aabec6267ebf04cf74e561c669075fb12635f09dbc30260f964a7</td></tr>
+    <tr><th>Submit claim</th><td class="mono">0x5234229fe971e05d5897285aa39b68e17709240a945083c8f0b8daac8d4d71e1</td></tr>
+    <tr><th>Adjudicate → PAID</th><td class="mono">0x36eae76cd903ac43fb405fd4635bb3beac93f5bf931cd8e20828ca2cca47040a</td></tr>
+  </table>
+
+  <h2>Use it (genlayer-js)</h2>
+  <pre>const { createClient } = require('genlayer-js');
+const { studionet } = require('genlayer-js/chains');
+const client = createClient({ chain: studionet, account });
+const address = '0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38';
+
+// sponsor locks 0.01 GEN
+await client.writeContract({ address, functionName: 'create_escrow',
+  args: [beneficiary, 'README documents install steps and usage', deadlineUnix],
+  value: 10n ** 16n, fees });
+// beneficiary submits evidence
+await client.writeContract({ address, functionName: 'submit_claim',
+  args: ['1', 'https://github.com/you/your-repo', 'delivered'], fees });
+// anyone triggers consensus settlement
+await client.writeContract({ address, functionName: 'adjudicate', args: ['1'], fees });</pre>
+
+  <h2>Honest scope</h2>
+  <p>This is a Studionet demonstration with test GEN, run end-to-end by its author.
+  It is not audited, has no external users yet, and must not lock real funds.
+  Evidence must be a public https page validators can render; one claim per escrow,
+  deliberately, so the jury cannot be ground down with repeated submissions.</p>
+
+  <footer>EvidenceClaimEscrow · accepted in the GenLayer Portal Intelligent Contracts
+  category (100 points) · <a href="https://github.com/bridgehell/genlayer-claim-escrow">GitHub</a></footer>
+</main>
+<script type="module">
+const btn = document.getElementById('refresh');
+const out = document.getElementById('live-out');
+const status = document.getElementById('live-status');
+btn.addEventListener('click', async () => {
+  btn.disabled = true; status.textContent = 'Reading Studionet…';
+  try {
+    const { createClient } = await import('https://esm.sh/genlayer-js');
+    const { studionet } = await import('https://esm.sh/genlayer-js/chains');
+    const client = createClient({ chain: studionet });
+    const address = '0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38';
+    const stats = await client.readContract({ address, functionName: 'get_stats', args: [] });
+    const escrow = await client.readContract({ address, functionName: 'get_escrow', args: ['1'] });
+    document.getElementById('escrow-status').textContent = escrow.status;
+    document.getElementById('escrow-stats').textContent =
+      stats.escrow_count + ' escrow(s) · total_locked ' + stats.total_locked_wei + ' wei';
+    out.hidden = false;
+    out.textContent = JSON.stringify({ stats, escrow }, null, 2);
+    status.textContent = 'Live state read from Studionet just now.';
+  } catch (e) {
+    status.textContent = 'Live read failed in this browser (' + e.message + '); snapshot above stands.';
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>
