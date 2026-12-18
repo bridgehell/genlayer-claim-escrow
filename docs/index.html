@@ -61,11 +61,11 @@
      <a href="https://explorer-studio.genlayer.com/address/0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38">explorer</a> ·
      <a href="https://github.com/bridgehell/genlayer-claim-escrow">source code</a></p>
   <table>
-    <tr><th>Escrow</th><td>#1 — 0.01 test GEN</td></tr>
-    <tr><th>Criteria</th><td>The evidence page is the GitHub repository of EvidenceClaimEscrow,
+    <tr><th>Escrow</th><td id="escrow-amount">#1 — 0.01 test GEN</td></tr>
+    <tr><th>Criteria</th><td id="escrow-criteria">The evidence page is the GitHub repository of EvidenceClaimEscrow,
       and its README explains the escrow state machine and how validator consensus grades evidence.</td></tr>
-    <tr><th>Evidence</th><td><a href="https://github.com/bridgehell/genlayer-claim-escrow">github.com/bridgehell/genlayer-claim-escrow</a></td></tr>
-    <tr><th>Validator verdict</th><td>APPROVE · criteria_met ✓ · evidence_relevant ✓ · confidence HIGH · CRITERIA_MET</td></tr>
+    <tr><th>Evidence</th><td id="escrow-evidence"><a href="https://github.com/bridgehell/genlayer-claim-escrow">github.com/bridgehell/genlayer-claim-escrow</a></td></tr>
+    <tr><th>Validator verdict</th><td id="escrow-verdict">APPROVE · criteria_met ✓ · evidence_relevant ✓ · confidence HIGH · CRITERIA_MET</td></tr>
     <tr><th>Status</th><td class="paid" id="escrow-status">PAID</td></tr>
     <tr><th>Stats</th><td id="escrow-stats">1 escrow · total_locked 0 wei</td></tr>
   </table>
@@ -117,9 +117,32 @@ btn.addEventListener('click', async () => {
     const { studionet } = await import('https://esm.sh/genlayer-js/chains');
     const client = createClient({ chain: studionet });
     const address = '0x4499C6eC542eB0AB0C95dfC4569CF3526f568b38';
-    const stats = await client.readContract({ address, functionName: 'get_stats', args: [] });
-    const escrow = await client.readContract({ address, functionName: 'get_escrow', args: ['1'] });
+    // get_escrow/get_stats return JSON strings (the contract json.dumps
+    // its records), so parse before reading any fields off them.
+    const parseMaybeJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+    const stats = parseMaybeJson(
+      await client.readContract({ address, functionName: 'get_stats', args: [] }));
+    const escrow = parseMaybeJson(
+      await client.readContract({ address, functionName: 'get_escrow', args: ['1'] }));
+    const verdict = parseMaybeJson(escrow.verdict) || {};
+    const mark = (b) => (b ? '✓' : '✗');
     document.getElementById('escrow-status').textContent = escrow.status;
+    document.getElementById('escrow-verdict').textContent =
+      verdict.verdict + ' · criteria_met ' + mark(verdict.criteria_met) +
+      ' · evidence_relevant ' + mark(verdict.evidence_relevant) +
+      ' · confidence ' + verdict.confidence + ' · ' + verdict.reason_code;
+    document.getElementById('escrow-amount').textContent =
+      '#' + escrow.id + ' — ' + (Number(BigInt(escrow.amount_wei)) / 1e18) +
+      ' test GEN (' + escrow.amount_wei + ' wei)';
+    if (escrow.criteria) document.getElementById('escrow-criteria').textContent = escrow.criteria;
+    if (escrow.evidence_url) {
+      const cell = document.getElementById('escrow-evidence');
+      cell.textContent = '';
+      const link = document.createElement('a');
+      link.href = escrow.evidence_url;
+      link.textContent = escrow.evidence_url;
+      cell.appendChild(link);
+    }
     document.getElementById('escrow-stats').textContent =
       stats.escrow_count + ' escrow(s) · total_locked ' + stats.total_locked_wei + ' wei';
     out.hidden = false;
